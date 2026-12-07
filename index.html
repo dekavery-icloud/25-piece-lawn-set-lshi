@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who Finishes Last?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a prediction-market contract page, playful stakes, serious graphics
+   IDEA: a Polymarket/Kalshi market for "Who finishes last in the 25 piece lawn set?"
+   PICTURE: big multi-line probability chart, step lines, end labels
+   COLOUR and TYPE: ink ground at night / white by day, team colours as the only hues; Space Grotesk numbers, Inter text
+   LAYOUT: market header + leader figure, chart, outcome rows, matchup board, method note */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e131c);--card:light-dark(#f5f7fa,#161d29);--ink:light-dark(#0e131c,#eef1f6);--mute:light-dark(#5b6476,#8b95a8);--line:light-dark(#e3e7ee,#232c3b);--up:#e5484d;--dn:#2fa36b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1040px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+.top{display:flex;gap:16px;align-items:center}
+.badge{width:56px;height:56px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--ink);color:var(--bg);font:700 26px 'Space Grotesk',sans-serif}
+.kick{color:var(--mute);font-size:14px}
+h1{font:700 clamp(28px,4.4vw,42px)/1.05 'Space Grotesk',sans-serif;margin:2px 0 0;text-wrap:balance}
+.lead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:22px 0 4px}
+.big{font:700 clamp(40px,7vw,64px)/1 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums}
+.lead .who{font-size:18px;font-weight:600}
+.chg{font-weight:600;font-size:15px;white-space:nowrap}
+.meta{color:var(--mute);font-size:14px}
+.fig{position:relative;height:clamp(300px,42vw,400px);margin:14px 0 6px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+h2{font:700 20px/1.2 'Space Grotesk',sans-serif;margin:34px 0 10px}
+.row{display:grid;grid-template-columns:12px minmax(0,1fr) auto 84px;gap:12px;align-items:center;padding:12px 4px;border-top:1px solid var(--line)}
+.row:last-child{border-bottom:1px solid var(--line)}
+.dot{width:12px;height:12px;border-radius:4px}
+.nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{color:var(--mute);font-size:13px}
+.pct{font:700 22px 'Space Grotesk',sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%}
+.out{opacity:.5}
+.mu{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.m{background:var(--card);border-radius:12px;padding:12px 14px}
+.side{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:baseline;padding:3px 0}
+.side b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.wp{font-size:13px;color:var(--mute);min-width:44px}
+.note{color:var(--mute);font-size:13px;margin-top:30px;max-width:70ch}
+@media(max-width:600px){.row{grid-template-columns:12px minmax(0,1fr) 64px}.row .sub2{display:none}}
+</style></head><body>
+<div class="wrap">
+ <div class="top"><div class="badge">L</div><div><div class="kick">25 piece lawn set · Week 13 · resolves after Monday Night Football</div><h1>Who finishes dead last?</h1></div></div>
+ <div class="lead" id="lead"></div>
+ <div class="meta" id="upd"></div>
+ <div class="fig"><svg id="chart" role="img" aria-label="Probability of finishing last over time, by team"></svg></div>
+ <h2>Outcomes</h2>
+ <div id="rows"></div>
+ <h2>Week 13 matchups</h2>
+ <div class="mu" id="mu"></div>
+ <p class="note">Rules: last place is the worst record after week 13, with ties broken by fewest points for. Odds come from ESPN's live win probability for each matchup, plus 20,000 simulated final scores built from ESPN's live projections (Monday night players count at their projection until they play). The first point is the pre-week projection. After that, a snapshot was taken about once a minute on game day. This is for fun, not a real market.</p>
+</div>
+<script id="data" type="application/json">{"updated":1796604580651,"teams":[{"id":1,"name":"Extra Sloppy Mike's Way","ab":"SWT","w":4,"l":8,"pf":1395.64},{"id":3,"name":"Mert","ab":"OWEN","w":10,"l":2,"pf":1649.58},{"id":5,"name":"The Goffather","ab":"GOFF","w":5,"l":7,"pf":1448.24},{"id":6,"name":"It's Giving Pickme","ab":"DNK","w":5,"l":7,"pf":1409.6},{"id":7,"name":"Jaxon my Smith until I Njigba","ab":"GOHM","w":6,"l":6,"pf":1570.36},{"id":8,"name":"hairy and gross","ab":"ANAn","w":5,"l":7,"pf":1359.3},{"id":10,"name":"Maybe This Is My Year","ab":"PLS","w":8,"l":4,"pf":1539.32},{"id":11,"name":"Mert's Revenge","ab":"MERT","w":5,"l":7,"pf":1364.5},{"id":12,"name":"Ron Weasley","ab":"AJL","w":4,"l":8,"pf":1467.98},{"id":13,"name":"Seth \"Da Flow\" Irskens","ab":"Seth","w":8,"l":4,"pf":1585.34}],"ms":[{"h":8,"a":13,"hl":80.6,"hp":93.27,"al":44.5,"ap":120.1,"hwp":0.23,"awp":0.77},{"h":1,"a":10,"hl":108.5,"hp":128.3,"al":109.66,"ap":109.66,"hwp":0.99,"awp":0.01},{"h":11,"a":5,"hl":96.76,"hp":96.76,"al":117.34,"ap":117.34,"hwp":0,"awp":1},{"h":6,"a":7,"hl":87.9,"hp":105.43,"al":126.08,"ap":159.64,"hwp":0.01,"awp":0.99},{"h":3,"a":12,"hl":109.82,"hp":118.3,"al":97.72,"ap":112.6,"hwp":0.78,"awp":0.22}],"hist":[{"t":0,"pre":true,"p":{"1":0.4827,"5":0.0063,"6":0.032,"8":0.1236,"11":0.0711,"12":0.2843}},{"t":1796603850523,"p":{"1":0.0101,"8":0.1417,"11":0.0706,"12":0.7775}},{"t":1796603911229,"p":{"1":0.0095,"8":0.1499,"11":0.0706,"12":0.77}},{"t":1796603970595,"p":{"1":0.0095,"8":0.1464,"11":0.0704,"12":0.7736}},{"t":1796604030472,"p":{"1":0.0085,"8":0.1515,"11":0.0703,"12":0.7696}},{"t":1796604090495,"p":{"1":0.0103,"8":0.1483,"11":0.0697,"12":0.7718}},{"t":1796604150540,"p":{"1":0.0106,"8":0.1426,"11":0.0685,"12":0.7783}},{"t":1796604210481,"p":{"1":0.0101,"8":0.1489,"11":0.0679,"12":0.7731}},{"t":1796604270481,"p":{"1":0.0092,"8":0.1499,"11":0.0711,"12":0.7699}},{"t":1796604330468,"p":{"1":0.0097,"8":0.1484,"11":0.0692,"12":0.7728}},{"t":1796604391199,"p":{"1":0.0094,"8":0.1474,"11":0.0706,"12":0.7726}},{"t":1796604451982,"p":{"1":0.0097,"8":0.1482,"11":0.0682,"12":0.774}},{"t":1796604511203,"p":{"1":0.0095,"8":0.1529,"11":0.0672,"12":0.7703}},{"t":1796604580651,"p":{"1":0.0094,"8":0.1514,"11":0.0681,"12":0.7711}}]}</script>
+<script>{
+let D=JSON.parse(document.getElementById('data').textContent);
+const s=document.getElementById('chart');let draw=()=>{};
+function render(){
+const PAL={12:'#3b6cf6',8:'#f2a516',11:'#e5484d',1:'#16a37f',6:'#9b5cf6',5:'#ec6aa8',3:'#8b95a8',7:'#8b95a8',10:'#8b95a8',13:'#8b95a8'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const T={};D.teams.forEach(t=>T[t.id]={...t,c:PAL[t.id]||'#8b95a8'});
+const H=D.hist,last=H[H.length-1],firstLive=H.find(h=>!h.pre)||H[0],pre=H.find(h=>h.pre);
+const fmt=p=>p>0&&p<.1?(p*100).toFixed(1)+'%':Math.round(p*100)+'%';
+const tm=t=>new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+const ids=D.teams.map(t=>t.id).sort((a,b)=>(last.p[b]||0)-(last.p[a]||0));
+const live=ids.filter(i=>H.some(h=>(h.p[i]||0)>.001));
+const L0=ids[0],dL=(last.p[L0]||0)-(pre?pre.p[L0]:0);
+document.getElementById('lead').innerHTML=`<span class="big" style="color:${T[L0].c}">${fmt(last.p[L0])}</span><span class="who">${esc(T[L0].name)}</span><span class="chg" style="color:${dL>=0?'var(--up)':'var(--dn)'}">${dL>=0?'▲':'▼'} ${Math.abs(dL*100).toFixed(0)} pts since pre-week</span>`;
+document.getElementById('upd').textContent='Updated '+new Date(D.updated).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'});
+draw=()=>{const W=s.clientWidth,Hh=s.clientHeight,narrow=W<520;
+ const L=4,R=W-(narrow?70:96),Tp=10,B=Hh-26;
+ const liveH=H.filter(h=>!h.pre),preW=pre?(R-L)*(narrow?.1:.07):0,x0=L+preW+(pre?12:0);
+ const t0=liveH.length?liveH[0].t:0,t1=liveH.length?Math.max(liveH[liveH.length-1].t,t0+60000):1;
+ const X=h=>h.pre?L:x0+(R-x0)*(h.t-t0)/(t1-t0),Y=p=>B-(B-Tp)*p;
+ let o='';
+ [0,.25,.5,.75,1].forEach(p=>{o+=`<line x1="${L}" x2="${R}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${R+6}" y="${Y(p)+4}" font-size="12" fill="var(--mute)">${p*100}%</text>`});
+ if(pre){o+=`<text x="${L+preW/2}" y="${Hh-6}" font-size="12" fill="var(--mute)" text-anchor="middle">Pre-wk</text><line x1="${L+preW+6}" x2="${L+preW+6}" y1="${Tp}" y2="${B}" stroke="var(--line)"/>`}
+ const n=narrow?2:4;if(liveH.length)for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n;o+=`<text x="${x0+(R-x0)*i/n}" y="${Hh-6}" font-size="12" fill="var(--mute)" text-anchor="${i===0?'start':i===n?'end':'middle'}">${tm(t)}</text>`}
+ const labs=[];
+ [...live].reverse().forEach(i=>{let d='';H.forEach((h,k)=>{const x=X(h),y=Y(h.p[i]||0);if(!k)d+=`M${x},${y}`;else if(h.pre||H[k-1].pre)d+=`L${x},${y}`;else d+=`H${x}V${y}`});
+  const lp=last.p[i]||0,lx=X(last),ly=Y(lp);
+  o+=`<path d="${d}" fill="none" stroke="${T[i].c}" stroke-width="${i===L0?3:2.2}" stroke-linejoin="round"/><circle cx="${lx}" cy="${ly}" r="4.5" fill="${T[i].c}"/>`;
+  if(lp>=.005)labs.push({y:ly,i,lp})});
+ labs.sort((a,b)=>a.y-b.y);for(let k=1;k<labs.length;k++)if(labs[k].y-labs[k-1].y<15)labs[k].y=labs[k-1].y+15;
+ labs.forEach(l=>o+=`<text x="${R+(narrow?30:40)}" y="${l.y+4}" font-size="12" font-weight="700" fill="${T[l.i].c}">${esc(T[l.i].ab)} ${fmt(l.lp)}</text>`);
+ s.innerHTML=o};
+draw();
+const mOf=i=>D.ms.find(m=>m.h===i||m.a===i);
+document.getElementById('rows').innerHTML=ids.map(i=>{const t=T[i],p=last.p[i]||0,m=mOf(i),hm=m&&m.h===i;
+ const pts=m?(hm?m.hl:m.al):0,pj=m?(hm?m.hp:m.ap):0,wp=m?(hm?m.hwp:m.awp):null,d=p-(firstLive.p[i]||0);
+ return `<div class="row ${p<.0005?'out':''}"><span class="dot" style="background:${t.c}"></span>
+ <div><div class="nm">${esc(t.name)}</div><div class="sub">${t.w}-${t.l} · ${t.pf.toFixed(1)} PF before wk 13 · ${pts.toFixed(1)} now, ${pj.toFixed(1)} proj${wp!=null?' · '+Math.round(wp*100)+'% to win':''}</div>
+ <div class="bar"><i style="width:${(p*100).toFixed(1)}%;background:${t.c}"></i></div></div>
+ <div class="sub sub2 num" style="color:${d>.0005?'var(--up)':d<-.0005?'var(--dn)':'var(--mute)'}">${Math.abs(d)>.0005?(d>0?'▲':'▼')+Math.abs(d*100).toFixed(1):'–'}</div>
+ <div class="pct">${p<.0005?'0%':fmt(p)}</div></div>`}).join('');
+document.getElementById('mu').innerHTML=D.ms.map(m=>{const sd=(i,l,p,w)=>`<div class="side"><b>${esc(T[i].name)}</b><span class="num">${l.toFixed(1)} <span class="sub">/ ${p.toFixed(1)}</span></span><span class="num wp">${w==null?'':Math.round(w*100)+'%'}</span></div>`;
+ return `<div class="m">${sd(m.h,m.hl,m.hp,m.hwp)}${sd(m.a,m.al,m.ap,m.awp)}</div>`}).join('');
+}
+render();const ro=new ResizeObserver(()=>draw());ro.observe(s);
+const apply=v=>{if(v&&v.h&&v.teams){const hist=Object.entries(v.h).map(([k,p])=>({t:+k,pre:+k===0||undefined,p})).sort((a,b)=>a.t-b.t);D={teams:v.teams,ms:v.ms||D.ms,updated:v.updated||hist[hist.length-1].t,hist};render()}};
+const poll=()=>fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(apply).catch(()=>{});
+poll();setInterval(poll,60000);
+}</script>
+</body></html>
